@@ -923,6 +923,8 @@ export const App: React.FC = () => {
           <SmartChecklist
             profile={hubData.family_profile}
             stages={hubData.checklist_stages}
+            doctorHub={getDoctorHub(hubData)}
+            onUpdateDoctorHub={handleUpdateDoctorHub}
             onToggleTask={handleToggleTask}
             onAddTask={handleAddTask}
             onUpdateTaskNote={handleUpdateTaskNote}

@@ -166,12 +166,20 @@ export const DoctorHubView: React.FC<DoctorHubViewProps> = ({
   const [pedClinic, setPedClinic] = useState(doctorHub.pediatrician_clinic);
   const [pedPhone, setPedPhone] = useState(doctorHub.pediatrician_phone);
   const [obgynName, setObgynName] = useState(doctorHub.obgyn_name);
+  const [obgynPhone, setObgynPhone] = useState(doctorHub.obgyn_phone || '');
+  const [triagePhone, setTriagePhone] = useState(doctorHub.hospital_triage_phone || '');
+  const [momBloodGroup, setMomBloodGroup] = useState(doctorHub.mother_blood_group || '');
+  const [dadBloodGroup, setDadBloodGroup] = useState(doctorHub.father_blood_group || '');
 
   useEffect(() => {
     setPedName(doctorHub.primary_pediatrician);
     setPedClinic(doctorHub.pediatrician_clinic);
     setPedPhone(doctorHub.pediatrician_phone);
     setObgynName(doctorHub.obgyn_name);
+    setObgynPhone(doctorHub.obgyn_phone || '');
+    setTriagePhone(doctorHub.hospital_triage_phone || '');
+    setMomBloodGroup(doctorHub.mother_blood_group || '');
+    setDadBloodGroup(doctorHub.father_blood_group || '');
   }, [doctorHub]);
 
   // Questions state
@@ -477,8 +485,12 @@ export const DoctorHubView: React.FC<DoctorHubViewProps> = ({
           pediatrician_clinic: pedClinic.trim(),
           pediatrician_phone: pedPhone.trim(),
           obgyn_name: obgynName.trim(),
+          obgyn_phone: obgynPhone.trim(),
+          hospital_triage_phone: triagePhone.trim(),
+          mother_blood_group: momBloodGroup.trim(),
+          father_blood_group: dadBloodGroup.trim(),
         }),
-        'Doctor & clinic details saved.'
+        'Doctor, emergency & blood group details saved.'
       );
       setEditingTeam(false);
     } finally {
@@ -963,6 +975,11 @@ export const DoctorHubView: React.FC<DoctorHubViewProps> = ({
           user={user}
           defaultHospital={data.family_profile.delivery_hospital}
           isBabyBorn={data.family_profile.is_baby_born}
+          familyProfile={data.family_profile}
+          onOpenContacts={() => {
+            setSubTab('visits');
+            setEditingTeam(true);
+          }}
           onUpdateDoctorHub={onUpdateDoctorHub}
         />
       )}
@@ -1389,10 +1406,17 @@ export const DoctorHubView: React.FC<DoctorHubViewProps> = ({
                   className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
                 />
                 <input
-                  type="text"
+                  type="tel"
                   value={pedPhone}
                   onChange={(e) => setPedPhone(e.target.value)}
-                  placeholder="Clinic Phone / Emergency Line"
+                  placeholder="Pediatrician / Clinic Phone"
+                  className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
+                />
+                <input
+                  type="tel"
+                  value={triagePhone}
+                  onChange={(e) => setTriagePhone(e.target.value)}
+                  placeholder="Hospital Labor / Triage Emergency Line"
                   className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
                 />
                 <input
@@ -1402,17 +1426,50 @@ export const DoctorHubView: React.FC<DoctorHubViewProps> = ({
                   placeholder="OB-GYN / Midwife Name"
                   className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
                 />
-                <div className="sm:col-span-2">
+                <input
+                  type="tel"
+                  value={obgynPhone}
+                  onChange={(e) => setObgynPhone(e.target.value)}
+                  placeholder="OB-GYN Phone Number"
+                  className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={momBloodGroup}
+                    onChange={(e) => setMomBloodGroup(e.target.value)}
+                    className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
+                  >
+                    <option value="">Mother Blood Group…</option>
+                    {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
+                      <option key={`mb-${bg}`} value={bg}>
+                        Mom: {bg}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={dadBloodGroup}
+                    onChange={(e) => setDadBloodGroup(e.target.value)}
+                    className="rounded-xl border border-sand bg-linen/50 px-3 py-2 text-xs outline-none focus:border-terracotta"
+                  >
+                    <option value="">Father Blood Group…</option>
+                    {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
+                      <option key={`fb-${bg}`} value={bg}>
+                        Dad: {bg}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-center sm:justify-end">
                   <button
                     type="submit"
                     className="rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-white hover:bg-ink/90"
                   >
-                    Save Contacts
+                    Save Contacts &amp; Blood Group
                   </button>
                 </div>
               </form>
             ) : (
-              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-2xl border border-sand/70 bg-linen/60 p-3">
                   <p className="text-[11px] font-semibold uppercase text-ink-muted">Pediatrician</p>
                   <p className="mt-0.5 font-semibold text-ink">
@@ -1423,15 +1480,31 @@ export const DoctorHubView: React.FC<DoctorHubViewProps> = ({
                   )}
                 </div>
                 <div className="rounded-2xl border border-sand/70 bg-linen/60 p-3">
-                  <p className="text-[11px] font-semibold uppercase text-ink-muted">Clinic Phone</p>
-                  <p className="mt-0.5 font-semibold text-ink">
-                    {doctorHub.pediatrician_phone || 'Not saved yet'}
+                  <p className="text-[11px] font-semibold uppercase text-ink-muted">
+                    Clinic / Triage Line
                   </p>
+                  <p className="mt-0.5 font-semibold text-ink">
+                    {doctorHub.hospital_triage_phone || doctorHub.pediatrician_phone || 'Not saved yet'}
+                  </p>
+                  {doctorHub.hospital_triage_phone && doctorHub.pediatrician_phone && (
+                    <p className="text-ink-muted">Clinic: {doctorHub.pediatrician_phone}</p>
+                  )}
                 </div>
                 <div className="rounded-2xl border border-sand/70 bg-linen/60 p-3">
                   <p className="text-[11px] font-semibold uppercase text-ink-muted">OB-GYN / Midwife</p>
                   <p className="mt-0.5 font-semibold text-ink">
                     {doctorHub.obgyn_name || 'Not saved yet'}
+                  </p>
+                  {doctorHub.obgyn_phone && (
+                    <p className="text-ink-muted">{doctorHub.obgyn_phone}</p>
+                  )}
+                </div>
+                <div className="rounded-2xl border border-sand/70 bg-linen/60 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-ink-muted">Blood Groups</p>
+                  <p className="mt-0.5 font-semibold text-ink">
+                    {doctorHub.mother_blood_group
+                      ? `Mom ${doctorHub.mother_blood_group}${doctorHub.father_blood_group ? ` · Dad ${doctorHub.father_blood_group}` : ''}`
+                      : 'Not saved yet'}
                   </p>
                 </div>
               </div>

@@ -3,13 +3,20 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Circle,
   ClipboardCopy,
+  Download,
+  Droplets,
   ExternalLink,
   FileText,
   Film,
   FolderHeart,
+  Layers,
   Lock,
   Paperclip,
+  Pencil,
   Plus,
   Receipt,
   RefreshCw,
@@ -22,6 +29,7 @@ import {
 import type {
   DoctorHubData,
   DriveHubMeta,
+  FamilyProfile,
   MedicalDocumentCategory,
   MedicalDocumentRecord,
   MedicalDocumentSubject,
@@ -29,6 +37,15 @@ import type {
   VisitAttachmentKind,
 } from '../types';
 import { formatLocalDateTime, toUtcIso, utcIsoToLocalDateInput } from '../services/defaults';
+import {
+  buildReceiptsCsv,
+  computeGestationalStatus,
+  computePreDeliveryReadiness,
+  computeReceiptTotals,
+  formatCurrencyTotal,
+  groupMedicalDocuments,
+  interpretMaternalBloodGroup,
+} from '../services/preDeliveryUtils';
 import {
   deleteDriveFile,
   getDriveFileObjectUrl,
@@ -43,6 +60,8 @@ interface PreDeliveryDocsVaultProps {
   user: UserIdentity;
   defaultHospital: string;
   isBabyBorn: boolean;
+  familyProfile?: FamilyProfile;
+  onOpenContacts?: () => void;
   onUpdateDoctorHub: (
     updater: (current: DoctorHubData) => DoctorHubData,
     toastText?: string
@@ -132,6 +151,8 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
   user,
   defaultHospital,
   isBabyBorn,
+  familyProfile,
+  onOpenContacts,
   onUpdateDoctorHub,
 }) => {
   const docs = doctorHub.documents || [];
@@ -142,7 +163,15 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | MedicalDocumentCategory>('all');
   const [subjectFilter, setSubjectFilter] = useState<'all' | MedicalDocumentSubject>('all');
+  const [groupMode, setGroupMode] = useState<'grouped' | 'flat'>('grouped');
+  const [expandedBundles, setExpandedBundles] = useState<Record<string, boolean>>({});
   const [uploadOpen, setUploadOpen] = useState(false);
+
+  // Inline Blood Group Editor
+  const [editingBlood, setEditingBlood] = useState(false);
+  const [momBloodDraft, setMomBloodDraft] = useState(doctorHub.mother_blood_group || '');
+  const [dadBloodDraft, setDadBloodDraft] = useState(doctorHub.father_blood_group || '');
+  const [copiedReceipts, setCopiedReceipts] = useState(false);
 
   // Upload form state
   const [docTitle, setDocTitle] = useState('');
@@ -174,10 +203,88 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
     });
   }, [docs, categoryFilter, subjectFilter]);
 
+  const docBundles = useMemo(
+    () => groupMedicalDocuments(filteredDocs, processedSet),
+    [filteredDocs, processedSet]
+  );
+
+  const readinessItems = useMemo(() => computePreDeliveryReadiness(doctorHub), [doctorHub]);
+  const readinessDone = readinessItems.filter((r) => r.done).length;
+
+  const gestational = useMemo(
+    () =>
+      familyProfile
+        ? computeGestationalStatus(familyProfile.due_or_birth_date, isBabyBorn)
+        : null,
+    [familyProfile, isBabyBorn]
+  );
+
+  const momRh = useMemo(
+    () => interpretMaternalBloodGroup(doctorHub.mother_blood_group),
+    [doctorHub.mother_blood_group]
+  );
+
+  const receiptSummary = useMemo(
+    () => computeReceiptTotals(docs, familyProfile?.delivery_country || ''),
+    [docs, familyProfile?.delivery_country]
+  );
+
   const unanalyzedCount = useMemo(
     () => docs.filter((d) => !processedSet.has(d.drive_file_id)).length,
     [docs, processedSet]
   );
+
+  const handleSaveBloodGroups = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusyMsg('Saving blood groups to Google Drive…');
+    try {
+      await onUpdateDoctorHub(
+        (curr) => ({
+          ...curr,
+          mother_blood_group: momBloodDraft.trim(),
+          father_blood_group: dadBloodDraft.trim(),
+        }),
+        'Updated blood group badges in Family Hub.'
+      );
+      setEditingBlood(false);
+    } finally {
+      setBusyMsg(null);
+    }
+  };
+
+  const handleExportReceiptsCsv = () => {
+    const csv = buildReceiptsCsv(receiptSummary.billDocs);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `BabyBaton_Medical_Receipts_${utcIsoToLocalDateInput(new Date().toISOString())}.csv`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  const handleCopyReceiptsSummary = async () => {
+    const totalsLine =
+      receiptSummary.totals.length > 0
+        ? receiptSummary.totals.map((t) => `${formatCurrencyTotal(t)} (${t.count})`).join(' + ')
+        : 'Amounts not entered yet';
+    const lines = [
+      `BabyBaton Medical Bills & Receipts Summary (${receiptSummary.billDocs.length} item(s))`,
+      `Totals: ${totalsLine}`,
+      '',
+      ...receiptSummary.billDocs.map(
+        (d) =>
+          `• ${d.document_date} | ${d.title}${d.provider_or_hospital ? ` (${d.provider_or_hospital})` : ''} — ${d.amount_paid || 'Amount pending'}`
+      ),
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedReceipts(true);
+      window.setTimeout(() => setCopiedReceipts(false), 2400);
+    } catch {
+      // ignore
+    }
+  };
 
   const openUploadModal = (presetCategory?: MedicalDocumentCategory) => {
     setDocTitle('');
@@ -228,8 +335,18 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
         `Uploading ${selectedFiles.length} document${selectedFiles.length > 1 ? 's' : ''} privately to BabyBaton_Family_Hub/pre_delivery_docs/…`
       );
 
+      const isMulti = selectedFiles.length > 1;
+      const batchGroupId = isMulti ? `grp_${crypto.randomUUID().slice(0, 8)}` : null;
+      const effectiveDate = docDate || utcIsoToLocalDateInput(new Date().toISOString());
+      const cleanBaseTitle =
+        docTitle.trim() ||
+        (isMulti
+          ? `${docProvider.trim() ? `${docProvider.trim()} ` : ''}${CATEGORY_META[docCategory].short} (${effectiveDate})`
+          : '');
+
       const createdRecords: MedicalDocumentRecord[] = [];
-      for (const file of selectedFiles) {
+      for (let idx = 0; idx < selectedFiles.length; idx += 1) {
+        const file = selectedFiles[idx];
         const up = await uploadMedicalDocumentToDrive(
           hubMeta.hubFolderId,
           docCategory,
@@ -237,21 +354,18 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
           file.name,
           file.type || 'application/octet-stream'
         );
-        const derivedTitle =
-          selectedFiles.length === 1 && docTitle.trim()
-            ? docTitle.trim()
-            : docTitle.trim()
-              ? `${docTitle.trim()} — ${file.name.replace(/\.[^.]+$/, '')}`
-              : file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        const derivedTitle = isMulti
+          ? `${cleanBaseTitle} (Page ${idx + 1} of ${selectedFiles.length})`
+          : cleanBaseTitle || file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
 
         createdRecords.push({
           id: `mdoc_${crypto.randomUUID().slice(0, 8)}`,
           title: derivedTitle,
           category: docCategory,
           subject: docSubject,
-          document_date: docDate || utcIsoToLocalDateInput(new Date().toISOString()),
+          document_date: effectiveDate,
           provider_or_hospital: docProvider.trim(),
-          amount_paid: docAmount.trim() || undefined,
+          amount_paid: idx === 0 && docAmount.trim() ? docAmount.trim() : undefined,
           notes: docNotes.trim(),
           file_name: up.fileName,
           mime_type: up.mimeType,
@@ -262,6 +376,10 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
           uploaded_by_email: user.email,
           uploaded_by_name: user.name,
           ai_extracted_summary: null,
+          group_id: batchGroupId,
+          group_title: isMulti ? cleanBaseTitle : null,
+          page_number: isMulti ? idx + 1 : null,
+          page_count: isMulti ? selectedFiles.length : null,
         });
       }
 
@@ -395,6 +513,198 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
           ))}
         </div>
       </section>
+
+      {/* Pre-Delivery Clinical Readiness, Blood Group Badge & Missing-Docs Radar */}
+      <section className="rounded-3xl border border-sand bg-white p-4 shadow-card sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">
+              <Droplets className="h-3.5 w-3.5" />
+              {doctorHub.mother_blood_group
+                ? `Mom: ${doctorHub.mother_blood_group}${doctorHub.father_blood_group ? ` · Dad: ${doctorHub.father_blood_group}` : ''}`
+                : 'Blood Group Not Set'}
+            </span>
+            {momRh.normalized && (
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  momRh.isRhPositive === true
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : momRh.isRhPositive === false
+                      ? 'bg-amber-50 text-amber-800'
+                      : 'bg-linen text-ink-muted'
+                }`}
+              >
+                {momRh.badgeText}
+              </span>
+            )}
+            {gestational && (
+              <span className="rounded-full bg-terracotta-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-terracotta-dark">
+                ~{gestational.weeks}w {gestational.days}d · {gestational.termLabel}
+                {gestational.daysUntilDue >= 0 ? ` · ${gestational.daysUntilDue}d to EDD` : ''}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMomBloodDraft(doctorHub.mother_blood_group || '');
+              setDadBloodDraft(doctorHub.father_blood_group || '');
+              setEditingBlood((v) => !v);
+            }}
+            className="inline-flex items-center gap-1 rounded-xl border border-sand bg-linen px-3 py-1.5 text-xs font-semibold text-ink hover:bg-oat"
+          >
+            <Pencil className="h-3 w-3" />
+            {editingBlood ? 'Close' : doctorHub.mother_blood_group ? 'Edit Blood Group' : 'Set Blood Group'}
+          </button>
+        </div>
+
+        {editingBlood && (
+          <form
+            onSubmit={handleSaveBloodGroups}
+            className="mt-3 flex flex-wrap items-end gap-2.5 rounded-2xl border border-sand bg-linen/60 p-3 text-xs"
+          >
+            <div>
+              <label className="block font-semibold text-ink">Mother Blood Group</label>
+              <select
+                value={momBloodDraft}
+                onChange={(e) => setMomBloodDraft(e.target.value)}
+                className="mt-1 rounded-xl border border-sand bg-white px-3 py-1.5 outline-none focus:border-terracotta"
+              >
+                <option value="">Select…</option>
+                {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
+                  <option key={`v-m-${bg}`} value={bg}>
+                    {bg}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-ink">Father Blood Group</label>
+              <select
+                value={dadBloodDraft}
+                onChange={(e) => setDadBloodDraft(e.target.value)}
+                className="mt-1 rounded-xl border border-sand bg-white px-3 py-1.5 outline-none focus:border-terracotta"
+              >
+                <option value="">Select…</option>
+                {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((bg) => (
+                  <option key={`v-f-${bg}`} value={bg}>
+                    {bg}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="submit"
+              disabled={Boolean(busyMsg)}
+              className="rounded-xl bg-ink px-4 py-1.5 font-semibold text-white hover:bg-ink/90 disabled:opacity-60"
+            >
+              Save Blood Groups
+            </button>
+          </form>
+        )}
+
+        {!isBabyBorn && (
+          <div className="mt-3 border-t border-sand/60 pt-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <p className="font-semibold text-ink">Pre-Delivery Admission Docs Radar</p>
+              <span className="font-mono text-[11px] font-semibold text-ink-muted">
+                {readinessDone}/{readinessItems.length} ready
+              </span>
+            </div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {readinessItems.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => {
+                    if (item.actionType === 'blood_group') {
+                      setMomBloodDraft(doctorHub.mother_blood_group || '');
+                      setDadBloodDraft(doctorHub.father_blood_group || '');
+                      setEditingBlood(true);
+                    } else if (item.actionType === 'contacts' && onOpenContacts) {
+                      onOpenContacts();
+                    } else if (item.uploadCategory) {
+                      openUploadModal(item.uploadCategory);
+                    }
+                  }}
+                  className={`flex items-start gap-2 rounded-2xl border px-3 py-2 text-left text-xs transition ${
+                    item.done
+                      ? 'border-sage/35 bg-sage-soft/35 text-ink'
+                      : 'border-amber-200/80 bg-amber-50/50 text-ink hover:border-terracotta hover:bg-white'
+                  }`}
+                >
+                  {item.done ? (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sage" />
+                  ) : (
+                    <Circle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold">{item.label}</p>
+                    <p className="truncate text-[11px] text-ink-muted">{item.detail}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Hospital Receipts & Insurance Reimbursement Tally */}
+      {receiptSummary.billDocs.length > 0 && (
+        <section className="rounded-3xl border border-amber-200/80 bg-amber-50/50 p-4 shadow-xs sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+                <Receipt className="h-4 w-4" />
+                Hospital Bills &amp; Insurance Reimbursement Tally
+              </p>
+              <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+                {receiptSummary.totals.length > 0 ? (
+                  receiptSummary.totals.map((t) => (
+                    <span
+                      key={t.currency}
+                      className="rounded-xl border border-amber-300/70 bg-white px-3 py-1 font-display text-lg font-bold text-ink"
+                    >
+                      {formatCurrencyTotal(t)}{' '}
+                      <span className="font-sans text-[11px] font-medium text-ink-muted">
+                        ({t.count} {t.count === 1 ? 'bill' : 'bills'})
+                      </span>
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-ink-muted">
+                    {receiptSummary.billDocs.length} bill/insurance file(s) saved — add amounts when
+                    uploading to auto-sum.
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyReceiptsSummary}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sand bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-linen"
+              >
+                {copiedReceipts ? (
+                  <Check className="h-3.5 w-3.5 text-sage" />
+                ) : (
+                  <ClipboardCopy className="h-3.5 w-3.5" />
+                )}
+                {copiedReceipts ? 'Copied' : 'Copy Claim List'}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportReceiptsCsv}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-xs font-semibold text-white hover:bg-ink/90"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Antigravity Zero-API-Cost Analysis Strip */}
       <section className="rounded-3xl border border-sage/35 bg-sage-soft/35 p-4 sm:p-5">
@@ -562,17 +872,41 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
             })}
           </div>
 
-          <select
-            value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value as 'all' | MedicalDocumentSubject)}
-            className="rounded-xl border border-sand bg-white px-3 py-1.5 text-xs font-semibold text-ink outline-none"
-          >
-            <option value="all">All Subjects</option>
-            <option value="mother">Mother</option>
-            <option value="baby">Baby</option>
-            <option value="both">Mother &amp; Baby</option>
-            <option value="admin">Hospital / Admin</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-xl border border-sand bg-linen p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setGroupMode('grouped')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
+                  groupMode === 'grouped' ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                <Layers className="h-3 w-3" />
+                Grouped ({docBundles.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setGroupMode('flat')}
+                className={`rounded-lg px-2.5 py-1 transition ${
+                  groupMode === 'flat' ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                All Pages ({filteredDocs.length})
+              </button>
+            </div>
+
+            <select
+              value={subjectFilter}
+              onChange={(e) => setSubjectFilter(e.target.value as 'all' | MedicalDocumentSubject)}
+              className="rounded-xl border border-sand bg-white px-3 py-1.5 text-xs font-semibold text-ink outline-none"
+            >
+              <option value="all">All Subjects</option>
+              <option value="mother">Mother</option>
+              <option value="baby">Baby</option>
+              <option value="both">Mother &amp; Baby</option>
+              <option value="admin">Hospital / Admin</option>
+            </select>
+          </div>
         </div>
       )}
 
@@ -600,8 +934,8 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          {filteredDocs.map((doc) => {
+        (() => {
+          const renderSingleDocCard = (doc: MedicalDocumentRecord, compact = false) => {
             const catMeta = CATEGORY_META[doc.category] || CATEGORY_META.other;
             const isAnalyzed = processedSet.has(doc.drive_file_id);
             const loadedUrl = loadedUrls[doc.id];
@@ -620,19 +954,25 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
             return (
               <article
                 key={doc.id}
-                className="flex flex-col justify-between rounded-3xl border border-sand bg-white p-4 shadow-card"
+                className={`flex flex-col justify-between rounded-3xl border border-sand bg-white p-4 ${
+                  compact ? 'bg-linen/50 shadow-none' : 'shadow-card'
+                }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${catMeta.colorClass}`}
-                      >
-                        {catMeta.short}
-                      </span>
-                      <span className="rounded-full bg-linen px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
-                        {SUBJECT_META[doc.subject]?.label || 'Mother & Baby'}
-                      </span>
+                      {!compact && (
+                        <>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${catMeta.colorClass}`}
+                          >
+                            {catMeta.short}
+                          </span>
+                          <span className="rounded-full bg-linen px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
+                            {SUBJECT_META[doc.subject]?.label || 'Mother & Baby'}
+                          </span>
+                        </>
+                      )}
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                           isAnalyzed
@@ -752,8 +1092,113 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
                 </div>
               </article>
             );
-          })}
-        </div>
+          };
+
+          if (groupMode === 'flat') {
+            return (
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                {filteredDocs.map((doc) => renderSingleDocCard(doc, false))}
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-3.5">
+              {docBundles.map((bundle) => {
+                if (!bundle.isMultiPage) {
+                  return renderSingleDocCard(bundle.docs[0], false);
+                }
+                const catMeta = CATEGORY_META[bundle.category] || CATEGORY_META.other;
+                const isExpanded = Boolean(expandedBundles[bundle.bundleId]);
+                const primarySummary = bundle.docs.find((d) => d.ai_extracted_summary)?.ai_extracted_summary;
+                const amountTag = bundle.docs.find((d) => d.amount_paid)?.amount_paid;
+                const allAnalyzed = bundle.analyzedCount === bundle.docs.length;
+
+                return (
+                  <article
+                    key={bundle.bundleId}
+                    className="rounded-3xl border border-sand bg-white p-4 shadow-card sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${catMeta.colorClass}`}
+                          >
+                            {catMeta.short}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[10px] font-bold text-indigo-700">
+                            <Layers className="h-3 w-3" />
+                            {bundle.docs.length} Pages
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              allAnalyzed
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {allAnalyzed
+                              ? `All ${bundle.docs.length} Analyzed`
+                              : `${bundle.analyzedCount}/${bundle.docs.length} Analyzed`}
+                          </span>
+                          {amountTag && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                              <Receipt className="h-3 w-3" />
+                              {amountTag}
+                            </span>
+                          )}
+                        </div>
+
+                        <h5 className="mt-2 font-display text-lg font-semibold text-ink">
+                          {bundle.title}
+                        </h5>
+                        <p className="text-xs text-ink-muted">
+                          {bundle.documentDate}
+                          {bundle.providerOrHospital ? ` · ${bundle.providerOrHospital}` : ''} ·{' '}
+                          {formatBytes(bundle.totalBytes)} total
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedBundles((prev) => ({
+                            ...prev,
+                            [bundle.bundleId]: !prev[bundle.bundleId],
+                          }))
+                        }
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-sand bg-linen px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-oat"
+                      >
+                        {isExpanded ? 'Collapse Pages' : `Expand ${bundle.docs.length} Pages`}
+                        {isExpanded ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+
+                    {!isExpanded && primarySummary && (
+                      <div className="mt-3 rounded-2xl border border-sage/30 bg-sage-soft/30 p-3 text-xs text-ink">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-sage">
+                          Report Highlights (Page 1 Summary)
+                        </p>
+                        <p className="mt-1 leading-relaxed">{primarySummary}</p>
+                      </div>
+                    )}
+
+                    {isExpanded && (
+                      <div className="mt-4 grid gap-3 border-t border-sand/60 pt-4 sm:grid-cols-2">
+                        {bundle.docs.map((doc) => renderSingleDocCard(doc, true))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          );
+        })()
       )}
 
       {/* MULTI-FILE UPLOAD MODAL */}
@@ -861,10 +1306,12 @@ export const PreDeliveryDocsVault: React.FC<PreDeliveryDocsVaultProps> = ({
 
                 {(docCategory === 'receipt_bill' ||
                   docCategory === 'insurance_claim' ||
-                  docCategory === 'hospital_pre_reg') && (
+                  docCategory === 'hospital_pre_reg' ||
+                  docCategory === 'ultrasound_scan' ||
+                  docCategory === 'lab_report') && (
                   <div>
                     <label className="block text-xs font-semibold text-ink">
-                      Amount Paid (Optional)
+                      Amount Paid (Optional — for claim tally)
                     </label>
                     <input
                       type="text"

@@ -308,6 +308,10 @@ export interface MedicalDocumentRecord {
   uploaded_by_email: string;
   uploaded_by_name: string;
   ai_extracted_summary?: string | null;
+  group_id?: string | null;
+  group_title?: string | null;
+  page_number?: number | null;
+  page_count?: number | null;
 }
 
 export interface MaternalBabyContextSummary {
@@ -325,6 +329,12 @@ export interface DoctorHubData {
   pediatrician_clinic: string;
   pediatrician_phone: string;
   obgyn_name: string;
+  obgyn_phone?: string;
+  hospital_triage_phone?: string;
+  emergency_transport_contact?: string;
+  emergency_transport_phone?: string;
+  mother_blood_group?: string;
+  father_blood_group?: string;
   visits: DoctorVisitRecord[];
   documents?: MedicalDocumentRecord[];
   questions: DoctorQuestion[];

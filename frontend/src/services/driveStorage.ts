@@ -291,8 +291,13 @@ export function mergeBabyBatonData(
       const prev = docMap.get(d.id);
       if (!prev || new Date(d.uploaded_at).getTime() >= new Date(prev.uploaded_at).getTime()) {
         docMap.set(d.id, {
+          ...prev,
           ...d,
           ai_extracted_summary: d.ai_extracted_summary ?? prev?.ai_extracted_summary ?? null,
+          group_id: d.group_id ?? prev?.group_id ?? null,
+          group_title: d.group_title ?? prev?.group_title ?? null,
+          page_number: d.page_number ?? prev?.page_number ?? null,
+          page_count: d.page_count ?? prev?.page_count ?? null,
         });
       }
     }
@@ -321,9 +326,33 @@ export function mergeBabyBatonData(
           : remote.doctor_hub.clinical_context_summary;
     }
 
+    const pickNonEmpty = (localVal?: string, remoteVal?: string) =>
+      localVal !== undefined && localVal !== '' ? localVal : remoteVal ?? '';
+
     mergedDoctorHub = {
       ...remote.doctor_hub,
       ...local.doctor_hub,
+      obgyn_phone: pickNonEmpty(local.doctor_hub.obgyn_phone, remote.doctor_hub.obgyn_phone),
+      hospital_triage_phone: pickNonEmpty(
+        local.doctor_hub.hospital_triage_phone,
+        remote.doctor_hub.hospital_triage_phone
+      ),
+      emergency_transport_contact: pickNonEmpty(
+        local.doctor_hub.emergency_transport_contact,
+        remote.doctor_hub.emergency_transport_contact
+      ),
+      emergency_transport_phone: pickNonEmpty(
+        local.doctor_hub.emergency_transport_phone,
+        remote.doctor_hub.emergency_transport_phone
+      ),
+      mother_blood_group: pickNonEmpty(
+        local.doctor_hub.mother_blood_group,
+        remote.doctor_hub.mother_blood_group
+      ),
+      father_blood_group: pickNonEmpty(
+        local.doctor_hub.father_blood_group,
+        remote.doctor_hub.father_blood_group
+      ),
       visits: mergedVisits,
       documents: mergedDocuments,
       questions: mergedQuestions,

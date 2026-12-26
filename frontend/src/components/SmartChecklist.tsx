@@ -13,14 +13,22 @@ import type {
   AskContext,
   ChecklistStage,
   ChecklistTask,
+  DoctorHubData,
   FamilyProfile,
   StageKey,
 } from '../types';
 import { formatShortDate, formatShortTime, getFirstName } from '../services/defaults';
+import { LaborGoNowCard } from './LaborGoNowCard';
+import { PostBirthPaperworkTracker } from './PostBirthPaperworkTracker';
 
 interface SmartChecklistProps {
   profile: FamilyProfile;
   stages: ChecklistStage[];
+  doctorHub?: DoctorHubData;
+  onUpdateDoctorHub?: (
+    updater: (current: DoctorHubData) => DoctorHubData,
+    toastText?: string
+  ) => Promise<void>;
   onToggleTask: (stageKey: StageKey, taskId: string) => Promise<void>;
   onAddTask: (stageKey: StageKey, title: string, category: string, timeline: string) => Promise<void>;
   onUpdateTaskNote: (stageKey: StageKey, taskId: string, notes: string) => Promise<void>;
@@ -37,6 +45,8 @@ const PRIORITY_STYLE = {
 export const SmartChecklist: React.FC<SmartChecklistProps> = ({
   profile,
   stages,
+  doctorHub,
+  onUpdateDoctorHub,
   onToggleTask,
   onAddTask,
   onUpdateTaskNote,
@@ -133,6 +143,15 @@ export const SmartChecklist: React.FC<SmartChecklistProps> = ({
         </button>
       </div>
 
+      {/* Labor Go-Now Emergency Card (Pre-Delivery) */}
+      {!profile.is_baby_born && doctorHub && onUpdateDoctorHub && (
+        <LaborGoNowCard
+          profile={profile}
+          doctorHub={doctorHub}
+          onUpdateDoctorHub={onUpdateDoctorHub}
+        />
+      )}
+
       {/* Saved Situation Context Summary */}
       <div className="grid gap-3 rounded-2xl border border-sand/80 bg-white/90 p-4 text-xs shadow-xs sm:grid-cols-2">
         <div className="flex items-start gap-2.5">
@@ -202,6 +221,14 @@ export const SmartChecklist: React.FC<SmartChecklistProps> = ({
           );
         })}
       </div>
+
+      {/* Cross-Border Post-Birth Paperwork Dependency Tracker */}
+      <PostBirthPaperworkTracker
+        profile={profile}
+        stages={stages}
+        activeStageKey={activeStage.stage_key}
+        onSelectStage={setActiveKey}
+      />
 
       {/* Active Stage Detail Card */}
       <div className="rounded-3xl border border-sand bg-white p-5 shadow-card sm:p-6">
