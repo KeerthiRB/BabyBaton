@@ -1,0 +1,317 @@
+{
+  "schema_version": "1.0.0",
+  "hub_id": "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs",
+  "created_at": "2026-11-15T14:00:00Z",
+  "updated_at": "2026-12-21T19:45:00Z",
+  "revision": 14,
+  "family_profile": {
+    "family_name": "Sharma Family",
+    "baby_name": "Aarav",
+    "due_or_birth_date": "2026-12-10",
+    "is_baby_born": true,
+    "delivery_hospital": "El Camino Health - Mountain View",
+    "delivery_city": "Mountain View, CA",
+    "delivery_country": "United States",
+    "citizenship_visa_context": "Indian citizens in USA on H-1B; newborn is a US citizen needing US birth certificate, SSN, US passport, and Indian OCI card for family travel.",
+    "household_care_setup": "Both parents at home on parental leave, with maternal grandparents helping with daytime feeds and postpartum meals.",
+    "feeding_preference": "combo",
+    "ai_plan_source": "gemini",
+    "ai_generated_at": "2026-11-15T14:02:10Z"
+  },
+  "allowed_users": [
+    {
+      "email": "priya.sharma@gmail.com",
+      "name": "Priya Sharma",
+      "role": "primary_parent",
+      "avatar_url": null,
+      "drive_permission_id": "owner",
+      "added_at": "2026-11-15T14:00:00Z"
+    },
+    {
+      "email": "rohan.sharma@gmail.com",
+      "name": "Rohan Sharma",
+      "role": "partner",
+      "avatar_url": null,
+      "drive_permission_id": "perm_partner_001",
+      "added_at": "2026-11-15T14:05:00Z"
+    },
+    {
+      "email": "meena.nani@gmail.com",
+      "name": "Nani (Meena)",
+      "role": "grandparent",
+      "avatar_url": null,
+      "drive_permission_id": "perm_grandparent_002",
+      "added_at": "2026-11-20T09:30:00Z"
+    }
+  ],
+  "checklist_stages": [
+    {
+      "id": "stage_pre_delivery",
+      "stage_key": "pre_delivery",
+      "title": "2–4 Weeks Before Delivery",
+      "subtitle": "Prep, hospital bags, nursery setup & pre-registration",
+      "timeframe": "Weeks 36–39",
+      "tasks": [
+        {
+          "id": "task_pre_1",
+          "title": "Pre-register at El Camino Health & verify insurance coverage",
+          "description": "Submit admission paperwork online and confirm newborn add-on window (typically 30 days post-birth).",
+          "category": "Hospital Admin",
+          "priority": "essential",
+          "suggested_timeline": "3–4 weeks before due date",
+          "required_documents": ["Photo IDs", "Health Insurance Card", "OB-GYN Prenatal Summary"],
+          "completed": true,
+          "completed_at": "2026-11-18T17:20:00Z",
+          "completed_by_email": "priya.sharma@gmail.com",
+          "completed_by_name": "Priya Sharma",
+          "notes": "Confirmed 30-day window with HR benefits portal.",
+          "updated_at": "2026-11-18T17:20:00Z"
+        },
+        {
+          "id": "task_pre_2",
+          "title": "Install rear-facing infant car seat & verify harness fit",
+          "description": "Most US hospitals require a properly installed rear-facing seat before discharge.",
+          "category": "Safety & Gear",
+          "priority": "essential",
+          "suggested_timeline": "3 weeks before due date",
+          "required_documents": [],
+          "completed": true,
+          "completed_at": "2026-11-24T22:10:00Z",
+          "completed_by_email": "rohan.sharma@gmail.com",
+          "completed_by_name": "Rohan Sharma",
+          "notes": "Checked at local fire station inspection.",
+          "updated_at": "2026-11-24T22:10:00Z"
+        }
+      ]
+    },
+    {
+      "id": "stage_delivery",
+      "stage_key": "delivery_hospital",
+      "title": "Delivery Day & Hospital Stay",
+      "subtitle": "Admission steps, vital documents & discharge clearance",
+      "timeframe": "Days 0–3",
+      "tasks": [
+        {
+          "id": "task_del_1",
+          "title": "Complete hospital birth certificate & SSN worksheet before discharge",
+          "description": "Double-check exact spelling of baby's full name and parents' passport names for future US passport & Indian OCI consistency.",
+          "category": "Documentation",
+          "priority": "essential",
+          "suggested_timeline": "Within 24–48 hours of delivery",
+          "required_documents": ["Parents' Passports", "Marriage Certificate copy", "Hospital Birth Worksheet"],
+          "completed": true,
+          "completed_at": "2026-12-11T16:00:00Z",
+          "completed_by_email": "rohan.sharma@gmail.com",
+          "completed_by_name": "Rohan Sharma",
+          "notes": "Requested 3 certified copies from Santa Clara County Clerk-Recorder.",
+          "updated_at": "2026-12-11T16:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "stage_post_birth_docs",
+      "stage_key": "post_birth_docs",
+      "title": "Post-Birth Documentation & Legal",
+      "subtitle": "US birth certificate, SSN, US passport, Indian OCI & insurance",
+      "timeframe": "Weeks 1–8",
+      "tasks": [
+        {
+          "id": "task_doc_1",
+          "title": "Enroll baby in employer health insurance plan",
+          "description": "Submit hospital proof of birth within 30 calendar days of birth date as a Qualifying Life Event.",
+          "category": "Insurance",
+          "priority": "essential",
+          "suggested_timeline": "Within 14–30 days of birth",
+          "required_documents": ["Hospital Proof of Birth Letter", "Employee Benefits QLE Form"],
+          "completed": true,
+          "completed_at": "2026-12-16T18:30:00Z",
+          "completed_by_email": "rohan.sharma@gmail.com",
+          "completed_by_name": "Rohan Sharma",
+          "notes": "Submitted on Workday; coverage retroactive to birth date.",
+          "updated_at": "2026-12-16T18:30:00Z"
+        },
+        {
+          "id": "task_doc_2",
+          "title": "Apply for newborn US Passport (Form DS-11) at USPS",
+          "description": "Both parents must appear in person with the newborn (or bring notarized Form DS-3053). Required before applying for Indian OCI.",
+          "category": "Passport & Travel",
+          "priority": "essential",
+          "suggested_timeline": "Weeks 3–5 (once certified birth certificate arrives)",
+          "required_documents": [
+            "Certified US Birth Certificate",
+            "Completed Form DS-11",
+            "2x2 Newborn Passport Photo",
+            "Both Parents' Passports & H-1B Visas"
+          ],
+          "completed": false,
+          "completed_at": null,
+          "completed_by_email": null,
+          "completed_by_name": null,
+          "notes": "",
+          "updated_at": "2026-12-10T10:00:00Z"
+        },
+        {
+          "id": "task_doc_3",
+          "title": "Apply for Indian OCI Card (or e-Visa for urgent travel) via VFS Global",
+          "description": "Requires the newborn's US Passport and apostilled/certified birth certificate showing both parents' names matching Indian passports.",
+          "category": "Cross-Border Visa",
+          "priority": "recommended",
+          "suggested_timeline": "Weeks 6–12 (allow 6–8 weeks processing)",
+          "required_documents": [
+            "Newborn US Passport",
+            "Certified US Birth Certificate",
+            "Parents' Indian Passports & US Legal Status (H-1B I-797)",
+            "Parents' Marriage Certificate",
+            "2x2 OCI Photo & Baby Thumb Impression"
+          ],
+          "completed": false,
+          "completed_at": null,
+          "completed_by_email": null,
+          "completed_by_name": null,
+          "notes": "",
+          "updated_at": "2026-12-10T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "stage_newborn_routine",
+      "stage_key": "newborn_routine",
+      "title": "Newborn Daily Care Routine",
+      "subtitle": "Foundational weeks 1–12 care rhythm for parents & grandparents",
+      "timeframe": "Weeks 1–12+",
+      "tasks": [
+        {
+          "id": "task_care_1",
+          "title": "Track 8–12 daily feeds and 6+ wet diapers per 24 hours",
+          "description": "Use the Baton Pass Care Board so Priya, Rohan, and Nani always know the latest feed time and volume.",
+          "category": "Feeding & Hydration",
+          "priority": "essential",
+          "suggested_timeline": "Daily (Weeks 1–6)",
+          "required_documents": [],
+          "completed": false,
+          "completed_at": null,
+          "completed_by_email": null,
+          "completed_by_name": null,
+          "notes": "",
+          "updated_at": "2026-12-10T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "care_items": [
+    {
+      "id": "care_feeding",
+      "title": "Feeding",
+      "type": "feeding",
+      "interval_minutes": 180,
+      "sort_order": 0,
+      "icon_key": "bottle",
+      "image_drive_file_id": null,
+      "default_image_path": "/illustrations/care_feeding.png",
+      "quick_options": ["Breast (Left)", "Breast (Right)", "Bottle (Breastmilk)", "Bottle (Formula)"],
+      "track_amount_ml": true,
+      "track_duration_min": true,
+      "active": true,
+      "updated_at": "2026-11-15T14:00:00Z"
+    },
+    {
+      "id": "care_diaper",
+      "title": "Diaper Change",
+      "type": "diaper",
+      "interval_minutes": 150,
+      "sort_order": 1,
+      "icon_key": "diaper",
+      "image_drive_file_id": null,
+      "default_image_path": "/illustrations/care_diaper.png",
+      "quick_options": ["Wet", "Dirty", "Both (Wet + Dirty)", "Dry Check"],
+      "track_amount_ml": false,
+      "track_duration_min": false,
+      "active": true,
+      "updated_at": "2026-11-15T14:00:00Z"
+    },
+    {
+      "id": "care_medicine",
+      "title": "Vitamin D & Drops",
+      "type": "medicine",
+      "interval_minutes": 1440,
+      "sort_order": 2,
+      "icon_key": "medicine",
+      "image_drive_file_id": null,
+      "default_image_path": "/illustrations/care_wellness.png",
+      "quick_options": ["Vitamin D (400 IU)", "Gas Drops", "Prescribed Dose"],
+      "track_amount_ml": false,
+      "track_duration_min": false,
+      "active": true,
+      "updated_at": "2026-11-15T14:00:00Z"
+    },
+    {
+      "id": "care_nap",
+      "title": "Nap & Sleep",
+      "type": "nap",
+      "interval_minutes": 120,
+      "sort_order": 3,
+      "icon_key": "moon",
+      "image_drive_file_id": null,
+      "default_image_path": "/illustrations/care_sleep.png",
+      "quick_options": ["Bassinet Nap", "Contact Nap", "Night Stretch"],
+      "track_amount_ml": false,
+      "track_duration_min": true,
+      "active": true,
+      "updated_at": "2026-11-15T14:00:00Z"
+    }
+  ],
+  "care_logs": [
+    {
+      "id": "log_001",
+      "care_item_id": "care_feeding",
+      "care_item_title": "Feeding",
+      "care_item_type": "feeding",
+      "detail_label": "Bottle (Breastmilk)",
+      "amount_ml": 90,
+      "duration_min": 18,
+      "notes": "Burped well after 45 ml.",
+      "logged_at": "2026-12-21T19:45:00Z",
+      "caregiver_email": "priya.sharma@gmail.com",
+      "caregiver_name": "Priya Sharma",
+      "caregiver_avatar": null
+    },
+    {
+      "id": "log_002",
+      "care_item_id": "care_diaper",
+      "care_item_title": "Diaper Change",
+      "care_item_type": "diaper",
+      "detail_label": "Wet",
+      "amount_ml": null,
+      "duration_min": null,
+      "notes": "",
+      "logged_at": "2026-12-21T19:15:00Z",
+      "caregiver_email": "meena.nani@gmail.com",
+      "caregiver_name": "Nani (Meena)",
+      "caregiver_avatar": null
+    }
+  ],
+  "timeline_events": [
+    {
+      "id": "evt_001",
+      "kind": "care_log",
+      "title": "Feeding · Bottle (Breastmilk) · 90 ml",
+      "detail": "Burped well after 45 ml.",
+      "timestamp": "2026-12-21T19:45:00Z",
+      "actor_email": "priya.sharma@gmail.com",
+      "actor_name": "Priya Sharma",
+      "actor_avatar": null,
+      "ref_id": "log_001"
+    },
+    {
+      "id": "evt_002",
+      "kind": "care_log",
+      "title": "Diaper Change · Wet",
+      "detail": "",
+      "timestamp": "2026-12-21T19:15:00Z",
+      "actor_email": "meena.nani@gmail.com",
+      "actor_name": "Nani (Meena)",
+      "actor_avatar": null,
+      "ref_id": "log_002"
+    }
+  ]
+}

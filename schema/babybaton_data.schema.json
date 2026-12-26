@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://babybaton.app/schemas/babybaton_data.schema.json",
+  "title": "BabyBaton Family Hub Data",
+  "description": "Multi-tenant, BYOD Google Drive JSON state file stored in each family's BabyBaton_Family_Hub/babybaton_data.json.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "hub_id",
+    "created_at",
+    "updated_at",
+    "revision",
+    "family_profile",
+    "allowed_users",
+    "checklist_stages",
+    "care_items",
+    "care_logs",
+    "timeline_events"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "hub_id": {
+      "type": "string",
+      "description": "Google Drive folder ID of BabyBaton_Family_Hub"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonically increasing logical revision counter paired with Drive headRevisionId/modifiedTime for optimistic concurrency control."
+    },
+    "family_profile": {
+      "type": "object",
+      "required": [
+        "family_name",
+        "due_or_birth_date",
+        "is_baby_born",
+        "delivery_city",
+        "delivery_country"
+      ],
+      "properties": {
+        "family_name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "baby_name": { "type": "string", "maxLength": 80 },
+        "due_or_birth_date": { "type": "string", "format": "date" },
+        "is_baby_born": { "type": "boolean" },
+        "birth_time": { "type": ["string", "null"], "description": "Local 24h birth time HH:mm" },
+        "birth_timezone": { "type": ["string", "null"], "description": "IANA timezone captured at birth" },
+        "birth_datetime_iso": { "type": ["string", "null"], "format": "date-time" },
+        "birth_latitude": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+        "birth_longitude": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+        "delivery_hospital": { "type": "string", "maxLength": 160 },
+        "delivery_city": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "delivery_country": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "citizenship_visa_context": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional nationality/visa/cross-border travel context for location-aware legal checklists."
+        },
+        "household_care_setup": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Who is helping at home (partner, grandparents, doula, nanny, cultural postpartum routines)."
+        },
+        "feeding_preference": {
+          "type": "string",
+          "enum": ["breastfeeding", "formula", "combo", "undecided"]
+        },
+        "ai_plan_source": {
+          "type": "string",
+          "enum": ["gemini", "situational_template", "manual"]
+        },
+        "ai_generated_at": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      }
+    },
+    "allowed_users": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["email", "name", "role", "added_at"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "name": { "type": "string", "maxLength": 100 },
+          "role": {
+            "type": "string",
+            "enum": ["primary_parent", "partner", "grandparent", "helper"]
+          },
+          "avatar_url": { "type": ["string", "null"] },
+          "drive_permission_id": { "type": ["string", "null"] },
+          "added_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "checklist_stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "stage_key", "title", "subtitle", "timeframe", "tasks"],
+        "properties": {
+          "id": { "type": "string" },
+          "stage_key": {
+            "type": "string",
+            "enum": [
+              "pre_delivery",
+              "delivery_hospital",
+              "post_birth_docs",
+              "newborn_routine"
+            ]
+          },
+          "title": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "timeframe": { "type": "string" },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "title", "category", "priority", "completed", "updated_at"],
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string", "maxLength": 200 },
+                "description": { "type": "string", "maxLength": 600 },
+                "category": { "type": "string", "maxLength": 60 },
+                "priority": { "type": "string", "enum": ["essential", "recommended", "optional"] },
+                "suggested_timeline": { "type": "string", "maxLength": 100 },
+                "required_documents": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "completed": { "type": "boolean" },
+                "completed_at": { "type": ["string", "null"], "format": "date-time" },
+                "completed_by_email": { "type": ["string", "null"] },
+                "completed_by_name": { "type": ["string", "null"] },
+                "notes": { "type": "string", "maxLength": 500 },
+                "updated_at": { "type": "string", "format": "date-time" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "care_items": {
+      "type": "array",
+      "description": "Visual Baton Pass care cards displayed on the daily activity board.",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "type", "interval_minutes", "sort_order", "quick_options", "active"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string", "maxLength": 80 },
+          "type": {
+            "type": "string",
+            "enum": ["feeding", "diaper", "medicine", "bath", "nap", "tummy_time", "skin_care", "custom"]
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 10080,
+            "description": "Target cadence in minutes to compute Done / Due Soon / Pending status."
+          },
+          "sort_order": { "type": "integer", "minimum": 0 },
+          "icon_key": { "type": "string" },
+          "image_drive_file_id": {
+            "type": ["string", "null"],
+            "description": "Drive file ID inside BabyBaton_Family_Hub/images/ for user-uploaded photo (<150KB WebP/JPEG)."
+          },
+          "default_image_path": { "type": ["string", "null"] },
+          "quick_options": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "track_amount_ml": { "type": "boolean" },
+          "track_duration_min": { "type": "boolean" },
+          "active": { "type": "boolean" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "care_logs": {
+      "type": "array",
+      "description": "Append-oriented log entries merged by id during optimistic concurrency resolution.",
+      "items": {
+        "type": "object",
+        "required": ["id", "care_item_id", "care_item_title", "care_item_type", "logged_at", "caregiver_email", "caregiver_name"],
+        "properties": {
+          "id": { "type": "string" },
+          "care_item_id": { "type": "string" },
+          "care_item_title": { "type": "string" },
+          "care_item_type": { "type": "string" },
+          "detail_label": { "type": "string", "maxLength": 120 },
+          "amount_ml": { "type": ["number", "null"], "minimum": 0, "maximum": 1000 },
+          "duration_min": { "type": ["number", "null"], "minimum": 0, "maximum": 1440 },
+          "notes": { "type": "string", "maxLength": 400 },
+          "logged_at": { "type": "string", "format": "date-time" },
+          "recorded_at": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "Actual submission timestamp when caregiver logged a backdated activity."
+          },
+          "caregiver_email": { "type": "string", "format": "email" },
+          "caregiver_name": { "type": "string" },
+          "caregiver_avatar": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "timeline_events": {
+      "type": "array",
+      "description": "Unified chronological audit stream of checklist completions, care logs, and family invites.",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "title", "timestamp", "actor_email", "actor_name"],
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["care_log", "checklist_completed", "family_member_added", "plan_generated", "baby_born"]
+          },
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "timestamp": { "type": "string", "format": "date-time" },
+          "recorded_at": { "type": ["string", "null"], "format": "date-time" },
+          "actor_email": { "type": "string" },
+          "actor_name": { "type": "string" },
+          "actor_avatar": { "type": ["string", "null"] },
+          "ref_id": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "birth_chart": {
+      "type": ["object", "null"],
+      "description": "Cached Karnataka/Mysore style Vedic birth chart keyed by birth_datetime_iso + city + country to prevent redundant AI calls."
+    }
+  }
+}
