@@ -21,10 +21,13 @@ class GeneratedTaskSchema(BaseModel):
     title: str = Field(..., description="Actionable, clear checklist task title (max 120 chars).")
     description: str = Field(..., description="Specific practical guidance tailored to the family's location and situation.")
     category: str = Field(..., description="Short category label such as Hospital Bag, Paperwork, Passport & Visa, Nursery, or Feeding.")
-    priority: Literal["essential", "recommended", "optional"] = "essential"
+    priority: Literal["essential", "recommended", "optional"] = Field(
+        ...,
+        description="Task priority: essential, recommended, or optional.",
+    )
     suggested_timeline: str = Field(..., description="Concrete timing window, e.g., '3 weeks before due date' or 'Within 14 days of birth'.")
     required_documents: list[str] = Field(
-        default_factory=list,
+        ...,
         description="Specific documents needed for this task (empty list if none).",
     )
 
@@ -64,11 +67,11 @@ class AskRequest(BaseModel):
 class AskStructuredSchema(BaseModel):
     answer: str = Field(..., description="Clear, empathetic, structured response tailored to the family's exact profile and question.")
     key_takeaways: list[str] = Field(
-        default_factory=list,
+        ...,
         description="3 to 5 concise bullet-point next actions or reminders.",
     )
     suggested_documents: list[str] = Field(
-        default_factory=list,
+        ...,
         description="Relevant documents or items to prepare if applicable (empty list otherwise).",
     )
 
@@ -167,7 +170,7 @@ class DoctorSummaryStructuredSchema(BaseModel):
         description="Short 2-sentence neutral clinical handoff paragraph based strictly on logged metrics.",
     )
     questions_to_ask: list[str] = Field(
-        default_factory=list,
+        ...,
         max_length=5,
         description="Up to 5 helpful questions parents may want to discuss with their pediatrician/OB-GYN.",
     )

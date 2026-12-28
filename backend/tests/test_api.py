@@ -186,3 +186,27 @@ def test_doctor_summary_and_public_report_proxy() -> None:
         assert ok.headers.get("cache-control") == "no-store"
         assert ok.json()["schema_type"] == "babybaton_doctor_report_v1"
 
+
+def test_gemini_response_schemas_compatible_with_mldev() -> None:
+    """Ensure every Pydantic response_schema passes google-genai's Gemini API (mldev) schema transformer."""
+    from google import genai
+    from google.genai import _transformers as genai_transformers
+
+    from backend.schemas import (
+        AskStructuredSchema,
+        BirthChartInsightSchema,
+        DoctorSummaryStructuredSchema,
+        GeneratedPlanSchema,
+    )
+
+    dummy_client = genai.Client(api_key="test-key-not-sent")
+    for schema_cls in (
+        GeneratedPlanSchema,
+        AskStructuredSchema,
+        BirthChartInsightSchema,
+        DoctorSummaryStructuredSchema,
+    ):
+        transformed = genai_transformers.t_schema(dummy_client._api_client, schema_cls)
+        assert transformed is not None
+
+
